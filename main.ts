@@ -31,11 +31,13 @@ let counts = new Uint32Array(cap); // counts[j] === 0 marks an empty slot
 let hashes = new Int32Array(cap);
 let slots = new Int32Array(8192); // occupied slot indices, for the top-10 scan
 let distinct = 0;
+let growAt = (cap * 7) / 10; // grow past 70% load; precomputed for the hot loop
 
 function grow() {
   const os = starts, ol = lens, oc = counts, oh = hashes;
   cap <<= 1;
   mask = cap - 1;
+  growAt = (cap * 7) / 10;
   starts = new Int32Array(cap);
   lens = new Int32Array(cap);
   counts = new Uint32Array(cap);
@@ -64,7 +66,7 @@ while (i < n) {
     b = i < n ? buf[i] : 32;
   } while (b >= 97 && b <= 122);
   const len = i - start;
-  if (distinct * 10 > cap * 7) grow();
+  if (distinct > growAt) grow();
   let j = (h ^ (h >>> 16)) & mask;
   for (;;) {
     if (!counts[j]) {
